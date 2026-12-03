@@ -48,56 +48,63 @@ function formatTimeLeft(ms: number) {
     };
 }
 
-type DayPhase = "predawn" | "morning" | "afternoon" | "postShkia";
+type DayPhase = "predawn" | "morning" | "afternoon" | "mincha" | "maariv";
 
 // Dynamic messages based on day of week and where "now" falls relative to
-// today's actual sunrise/shkia — NOT fixed clock hours. Shkia shifts by
-// hours across the seasons, so a message can only be "morning" if the sun
-// has actually risen, and only pre-shkia phases mention Shachris/Mincha;
-// once shkia has passed the copy switches to Maariv/evening framing.
+// today's actual sunrise/shkia/tzeis — NOT fixed clock hours. Shkia shifts by
+// hours across the seasons. The whole point is Shachris before shkia, so
+// every pre-shkia phase talks about Shachris. After shkia it's Mincha time,
+// and Maariv only from tzeis (nightfall), not right at shkia.
 function getDynamicMessage(phase: DayPhase, dayOfWeek: number): string {
+    const weekdayEvening = {
+        mincha: "Shkia has passed — time for Mincha 🌇",
+        maariv: "It's night — time for Maariv 🌙"
+    };
     const messages: Record<number, Record<DayPhase, string>> = {
         0: { // Sunday
             predawn: "Quiet predawn hours — Shachris is coming up soon 🌌",
             morning: "Plenty of time to daven Shachris! Start your week right! 🌅",
-            afternoon: "Still time to daven before shkia today 🙏",
-            postShkia: "Shkia has passed — time for Maariv 🌙"
+            afternoon: "Still time to daven Shachris before shkia today 🙏",
+            ...weekdayEvening
         },
         1: { // Monday
             predawn: "Monday predawn calm — Shachris awaits 🌌",
             morning: "Start your Monday with davening! You have time 🌄",
-            afternoon: "Afternoon reminder: Daven before shkia today 📿",
-            postShkia: "Shkia has passed — time for Maariv 🌙"
+            afternoon: "Afternoon reminder: Daven Shachris before shkia 📿",
+            ...weekdayEvening
         },
         2: { // Tuesday
             predawn: "Tuesday predawn hush — Shachris soon 🌌",
             morning: "Beautiful Tuesday morning! Time for Shachris 🌞",
-            afternoon: "Afternoon check-in: Remember to daven! 🙏",
-            postShkia: "Shkia has passed — time for Maariv 🌙"
+            afternoon: "Afternoon check-in: Daven Shachris before shkia! 🙏",
+            ...weekdayEvening
         },
         3: { // Wednesday
             predawn: "Wednesday predawn — Shachris coming up 🌌",
             morning: "Midweek blessing! Plenty of time to daven 🌅",
-            afternoon: "Afternoon davening reminder 📿",
-            postShkia: "Shkia has passed — time for Maariv 🌙"
+            afternoon: "Afternoon reminder: Shachris before shkia 📿",
+            ...weekdayEvening
         },
         4: { // Thursday
             predawn: "Thursday predawn — Shachris soon 🌌",
             morning: "Thursday morning! Start with davening 🌄",
-            afternoon: "Good time to daven Mincha before shkia 🙏",
-            postShkia: "Shkia has passed — Maariv time, Shabbos is close! 🌙"
+            afternoon: "Still time to daven Shachris before shkia 🙏",
+            mincha: weekdayEvening.mincha,
+            maariv: "Time for Maariv — Shabbos is close! 🌙"
         },
         5: { // Friday - Erev Shabbos
             predawn: "Erev Shabbos predawn — get a head start today 🌌",
             morning: "Erev Shabbos! Daven early, prepare for Shabbos 🕯️",
-            afternoon: "Friday afternoon! Daven Mincha before licht bentchen 📿",
-            postShkia: "Shabbos has arrived — Good Shabbos! 🕯️"
+            afternoon: "Erev Shabbos! Daven Shachris before shkia 📿",
+            mincha: "Shabbos has arrived — Good Shabbos! 🕯️",
+            maariv: "Good Shabbos! 🕯️"
         },
         6: { // Shabbos
             predawn: "Shabbos predawn stillness ✨",
             morning: "Shabbos Shalom! Enjoy your day of rest 🕊️",
             afternoon: "Peaceful Shabbos afternoon 🌟",
-            postShkia: "Shabbos has ended — Good week! 🌠"
+            mincha: "Shkia has passed — Shabbos ends at nightfall 🌟",
+            maariv: "Shabbos has ended — Good week! 🌠"
         }
     };
 
@@ -153,7 +160,7 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, onRes
     if (!mounted) return null;
 
     // USE THE NEW VISUAL FIELDS
-    const { shkia, visualSunrise, visualSunset, timeZone } = zmanim;
+    const { shkia, visualSunrise, visualSunset, tzeis, timeZone } = zmanim;
     const msToShkia = shkia.getTime() - now.getTime();
     const time = formatTimeLeft(msToShkia);
     const dayOfWeek = now.getDay();
@@ -191,11 +198,12 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, onRes
     // This allows the sunset gradient to be visible before it goes pitch black
     const isNight = sunProgress < -10 || sunProgress > 110;
 
-    // Phase is driven by the real sunrise/shkia for today, not fixed clock
-    // hours, so messaging never mentions Shachris after shkia has passed.
+    // Phase is driven by the real sunrise/shkia/tzeis for today, not fixed
+    // clock hours: Shachris until shkia, Mincha until tzeis, then Maariv.
     const dayPhase: DayPhase =
         now.getTime() < visualSunrise.getTime() ? "predawn"
-        : now.getTime() >= visualSunset.getTime() ? "postShkia"
+        : now.getTime() >= tzeis.getTime() ? "maariv"
+        : now.getTime() >= visualSunset.getTime() ? "mincha"
         : currentHour < 12 ? "morning"
         : "afternoon";
     const dynamicMessage = getDynamicMessage(dayPhase, dayOfWeek);

@@ -30,6 +30,7 @@ export interface ZmanimData {
     shkia: Date;           // Next sunset (Countdown target)
     visualSunrise: Date;   // Today's sunrise (Visuals)
     visualSunset: Date;    // Today's sunset (Visuals)
+    tzeis: Date;           // Today's nightfall (8.5°), when Maariv starts
     sunriseString: string;
     sunsetString: string;
     timeZone: string;
@@ -39,6 +40,7 @@ interface ZmanimResponse {
     BasicZmanim?: {
         Sunrise?: string;
         Sunset?: string;
+        Tzais?: string;
     };
 }
 
@@ -70,6 +72,9 @@ export function getZmanimData(lat: number, lng: number, timeZone: string): Zmani
         // VISUALS: Always use TODAY'S sunrise/sunset so the background works at night
         const visualSunrise = new Date(sunriseString);
         const visualSunset = new Date(sunsetString);
+        // Far north in summer the sun may never reach 8.5° below; fall back to 45 min after shkia.
+        const tzaisString = data.BasicZmanim?.Tzais;
+        const tzeis = tzaisString ? new Date(tzaisString) : new Date(visualSunset.getTime() + 45 * 60 * 1000);
 
         // COUNTDOWN: Check if we need tomorrow's Shkia for the timer
         let targetShkia = new Date(visualSunset);
@@ -93,6 +98,7 @@ export function getZmanimData(lat: number, lng: number, timeZone: string): Zmani
             shkia: targetShkia,
             visualSunrise,
             visualSunset,
+            tzeis,
             sunriseString,
             sunsetString,
             timeZone
