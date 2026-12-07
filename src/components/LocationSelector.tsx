@@ -5,7 +5,9 @@ import { Loader2, Search, MapPin, ArrowRight, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface LocationSelectorProps {
-    onLocationFound: (lat: number, lng: number, name: string) => void;
+    // fromDevice: the spot came from the device's location rather than a city
+    // search, so it should follow the device on later visits.
+    onLocationFound: (lat: number, lng: number, name: string, fromDevice?: boolean) => void;
 }
 
 interface CityResult {
@@ -75,7 +77,7 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
         setLocating(true);
         navigator.geolocation.getCurrentPosition(
             (position) => {
-                onLocationFound(position.coords.latitude, position.coords.longitude, "Current Location");
+                onLocationFound(position.coords.latitude, position.coords.longitude, "Current Location", true);
                 setLocating(false);
             },
             () => setLocating(false)
