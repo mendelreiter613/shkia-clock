@@ -84,3 +84,9 @@ which the public page leaves out.
 ```sql
 select public.shkia_admin_set_password('your new password');
 ```
+
+### Vercel Web Analytics
+
+Page views are also sent to Vercel Web Analytics, separately from the dashboard
+above. See them in the Vercel project's **Analytics** tab (already
+enabled). Devices that signed in to /admin are skipped there too.
