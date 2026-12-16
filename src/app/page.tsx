@@ -7,6 +7,7 @@ import { getZmanimData, ZmanimData } from "@/lib/zmanim";
 import { AnimatePresence, motion } from "framer-motion";
 import tz from "tz-lookup";
 import { track } from "@/lib/analytics";
+import { distanceKm } from "@/lib/geo";
 
 // How often to recompute zmanim for the current location. The countdown
 // target and sun-position background are only as fresh as this data, so a
@@ -20,7 +21,7 @@ const LOCATION_KEY = "shkia-location";
 
 // fromDevice: picked with "Use current location", so it should follow the
 // device when it moves rather than stay pinned where it was first found.
-type SavedLocation = { lat: number, lng: number, name: string, fromDevice?: boolean };
+type SavedLocation = { lat: number, lng: number, name: string, fromDevice?: boolean, candleMinutes?: number };
 
 // Spots saved before fromDevice existed are recognised by their name.
 const DEVICE_LOCATION_NAME = "Current Location";
@@ -32,20 +33,12 @@ const DEVICE_LOCATION_NAME = "Current Location";
 const DEVICE_RECHECK_MS = 5 * 60 * 1000;
 const DEVICE_MOVE_KM = 1;
 
-function distanceKm(a: { lat: number, lng: number }, b: { lat: number, lng: number }) {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLng = (b.lng - a.lng) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
-
 function loadLocation(): SavedLocation | null {
   try {
     const v = JSON.parse(localStorage.getItem(LOCATION_KEY) ?? "null");
     if (v && Number.isFinite(v.lat) && Number.isFinite(v.lng) && typeof v.name === "string") {
       const fromDevice = v.fromDevice === true || (v.fromDevice === undefined && v.name === DEVICE_LOCATION_NAME);
-      return { lat: v.lat, lng: v.lng, name: v.name, fromDevice };
+      return { lat: v.lat, lng: v.lng, name: v.name, fromDevice, candleMinutes: Number.isFinite(v.candleMinutes) ? v.candleMinutes : undefined };
     }
   } catch { /* storage blocked or bad JSON: just ask again */ }
   return null;
@@ -85,9 +78,9 @@ export default function Home() {
     setRestored(true);
   }, []);
 
-  const handleLocationFound = (lat: number, lng: number, name: string, fromDevice?: boolean) => {
+  const handleLocationFound = (lat: number, lng: number, name: string, fromDevice?: boolean, candleMinutes?: number) => {
     track({ event: "location_set", locationName: name });
-    const loc = { lat, lng, name, fromDevice: fromDevice === true };
+    const loc = { lat, lng, name, fromDevice: fromDevice === true, candleMinutes };
     saveLocation(loc);
     showLocation(loc);
     lastDeviceCheck.current = Date.now();
@@ -189,6 +182,7 @@ export default function Home() {
               locationName={location.name}
               lat={location.lat}
               lng={location.lng}
+              candleMinutes={location.candleMinutes}
               onReset={handleReset}
             />
           </motion.div>

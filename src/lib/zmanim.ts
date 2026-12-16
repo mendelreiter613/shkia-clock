@@ -26,6 +26,12 @@ TimeZone.getRawOffset = (timeZoneId: string): number => {
     );
 };
 
+// Sunrise and shkia are shown to the nearest minute, as chabad.org does. Only
+// for display: the countdown itself runs to the exact second.
+export function roundToMinute(d: Date): Date {
+    return new Date(Math.round(d.getTime() / 60000) * 60000);
+}
+
 export interface ZmanimData {
     shkia: Date;           // Next sunset (Countdown target)
     visualSunrise: Date;   // Today's sunrise (Visuals)
@@ -47,7 +53,7 @@ interface ZmanimResponse {
 // Represents "now" as wall-clock time in `timeZone`, encoded as a Date the
 // local JS engine will read back with matching Y/M/D — this is what lets us
 // hand kosher-zmanim a date for a timezone other than the machine's own.
-function getZonedDate(instant: Date, timeZone: string): Date {
+export function getZonedDate(instant: Date, timeZone: string): Date {
     return new Date(instant.toLocaleString("en-US", { timeZone }));
 }
 

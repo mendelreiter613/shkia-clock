@@ -7,20 +7,49 @@ import { motion, AnimatePresence } from "framer-motion";
 interface LocationSelectorProps {
     // fromDevice: the spot came from the device's location rather than a city
     // search, so it should follow the device on later visits.
-    onLocationFound: (lat: number, lng: number, name: string, fromDevice?: boolean) => void;
+    onLocationFound: (lat: number, lng: number, name: string, fromDevice?: boolean, candleMinutes?: number) => void;
 }
 
 interface CityResult {
     display_name: string;
-    lat: string;
-    lon: string;
     name: string;
+    // Chabad.org's own entry for the city, looked up when it's picked.
+    chabad?: { type: string; id: string };
+    // Already known when the result came from OpenStreetMap.
+    coords?: { lat: number; lng: number };
+}
+
+// Chabad.org's city list comes first, so the zmanim here are for the same spot
+// as theirs. OpenStreetMap covers places it doesn't list, or if it's down.
+async function searchChabad(query: string, signal?: AbortSignal): Promise<CityResult[]> {
+    const res = await fetch(`/api/locations?q=${encodeURIComponent(query)}`, { signal });
+    if (!res.ok) return [];
+    const data: { id: string; type: string; title: string }[] = await res.json();
+    return data.map(({ id, type, title }) => ({
+        display_name: title,
+        name: title.split(",")[0],
+        chabad: { type, id },
+    }));
+}
+
+async function searchOpenStreetMap(query: string, signal?: AbortSignal): Promise<CityResult[]> {
+    const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`,
+        { signal }
+    );
+    const data: { display_name: string; lat: string; lon: string }[] = await res.json();
+    return data.map((item) => ({
+        display_name: item.display_name,
+        name: item.display_name.split(",")[0],
+        coords: { lat: parseFloat(item.lat), lng: parseFloat(item.lon) },
+    }));
 }
 
 export default function LocationSelector({ onLocationFound }: LocationSelectorProps) {
     const [searchQuery, setSearchQuery] = useState("");
     const [suggestions, setSuggestions] = useState<CityResult[]>([]);
     const [searchLoading, setSearchLoading] = useState(false);
+    const [selectError, setSelectError] = useState(false);
     const [locating, setLocating] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
 
@@ -43,17 +72,8 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
 
             setSearchLoading(true);
             try {
-                const res = await fetch(
-                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=5`,
-                    { headers: { "User-Agent": "ShkiaTrusher/2.0" }, signal: controller.signal }
-                );
-                const data: { display_name: string; lat: string; lon: string }[] = await res.json();
-                const cities = data.map((item) => ({
-                    display_name: item.display_name,
-                    lat: item.lat,
-                    lon: item.lon,
-                    name: item.display_name.split(',')[0]
-                }));
+                let cities = await searchChabad(searchQuery, controller.signal);
+                if (cities.length === 0) cities = await searchOpenStreetMap(searchQuery, controller.signal);
                 setSuggestions(cities);
                 setShowSuggestions(cities.length > 0);
             } catch (err) {
@@ -68,8 +88,29 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
         };
     }, [searchQuery]);
 
-    const handleSelectCity = (city: CityResult) => {
-        onLocationFound(parseFloat(city.lat), parseFloat(city.lon), city.name);
+    const handleSelectCity = async (city: CityResult) => {
+        if (city.coords) {
+            onLocationFound(city.coords.lat, city.coords.lng, city.name);
+            return;
+        }
+        if (!city.chabad) return;
+        setSelectError(false);
+        setSearchLoading(true);
+        try {
+            const res = await fetch(`/api/locations/${city.chabad.type}/${city.chabad.id}`);
+            if (res.ok) {
+                const spot: { lat: number; lng: number; candleMinutes: number | null } = await res.json();
+                onLocationFound(spot.lat, spot.lng, city.name, false, spot.candleMinutes ?? undefined);
+                return;
+            }
+            const [match] = await searchOpenStreetMap(city.display_name);
+            if (!match?.coords) throw new Error("not found");
+            onLocationFound(match.coords.lat, match.coords.lng, city.name);
+        } catch {
+            setSelectError(true);
+        } finally {
+            setSearchLoading(false);
+        }
     };
 
     const handleGeolocation = () => {
@@ -133,7 +174,7 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
                             <input
                                 type="text"
                                 className="block w-full pl-14 pr-5 h-16 bg-white/5 border border-white/10 rounded-2xl text-white text-lg placeholder-white/30 focus:outline-none focus:border-blue-500/50 focus:bg-white/8 transition-all duration-300 backdrop-blur-xl"
-                                placeholder="Search for a city..."
+                                placeholder="City or US ZIP code..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
@@ -183,6 +224,12 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
                             )}
                         </AnimatePresence>
                     </div>
+
+                    {selectError && (
+                        <p role="alert" className="text-center text-sm text-red-300">
+                            Couldn&apos;t load that city. Check your connection and try again.
+                        </p>
+                    )}
 
                     {/* Divider - Enhanced */}
                     <div className="flex items-center gap-4 my-2">

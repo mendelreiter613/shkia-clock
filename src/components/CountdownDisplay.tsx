@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, MapPin, Sunrise, Sunset, Clock, Bell, Gamepad2, BarChart3, Monitor, MonitorCheck } from "lucide-react";
-import { ZmanimData } from "@/lib/zmanim";
+import { Search, MapPin, Sunrise, Sunset, Clock, Bell, Gamepad2, BarChart3, Monitor, MonitorCheck, CalendarClock } from "lucide-react";
+import { roundToMinute, ZmanimData } from "@/lib/zmanim";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useReminders } from "@/hooks/useReminders";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import ReminderPanel from "./ReminderPanel";
+import ZmanimPanel from "./ZmanimPanel";
 import GamesPanel, { GameId } from "./games/GamesPanel";
 import RaceTheSun from "./games/RaceTheSun";
 import WakeUpDash from "./games/WakeUpDash";
@@ -29,6 +30,7 @@ interface CountdownDisplayProps {
     locationName: string;
     lat: number;
     lng: number;
+    candleMinutes?: number;
     onReset: () => void;
 }
 
@@ -111,10 +113,11 @@ function getDynamicMessage(phase: DayPhase, dayOfWeek: number): string {
     return messages[dayOfWeek][phase];
 }
 
-export default function CountdownDisplay({ zmanim, locationName, lat, lng, onReset }: CountdownDisplayProps) {
+export default function CountdownDisplay({ zmanim, locationName, lat, lng, candleMinutes, onReset }: CountdownDisplayProps) {
     const [now, setNow] = useState(new Date());
     const [mounted, setMounted] = useState(false);
     const [showReminders, setShowReminders] = useState(false);
+    const [showZmanim, setShowZmanim] = useState(false);
     const [showGames, setShowGames] = useState(false);
     const [activeGame, setActiveGame] = useState<GameId | null>(null);
     const reduceMotion = useReducedMotion();
@@ -630,7 +633,7 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, onRes
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
-                className="flex flex-row flex-wrap justify-center items-center gap-3 sm:gap-8 pb-6 sm:pb-10 z-30 px-6"
+                className="flex flex-row flex-wrap justify-center items-center gap-3 sm:gap-x-8 sm:gap-y-5 pb-6 sm:pb-8 z-30 px-6"
             >
 
                 {/* Sunrise Card */}
@@ -643,7 +646,7 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, onRes
                             Sunrise
                         </p>
                         <p className="text-white text-lg sm:text-xl font-semibold font-clock">
-                            {visualSunrise.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: timeZone })}
+                            {roundToMinute(visualSunrise).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: timeZone })}
                         </p>
                     </div>
                 </div>
@@ -661,12 +664,37 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, onRes
                             Sunset
                         </p>
                         <p className="text-white text-lg sm:text-xl font-semibold font-clock">
-                            {visualSunset.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: timeZone })}
+                            {roundToMinute(visualSunset).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: timeZone })}
                         </p>
                     </div>
                 </div>
 
+                {/* Full-width wrapper keeps the button on its own row under the cards */}
+                <div className="basis-full flex justify-center">
+                    <button
+                        onClick={() => setShowZmanim(true)}
+                        className="glass-badge px-5 py-2.5 rounded-full flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white hover:border-white/30 transition-colors"
+                    >
+                        <CalendarClock size={16} className="text-blue-300" />
+                        All of today&apos;s zmanim
+                    </button>
+                </div>
+
             </motion.div>
+
+            <AnimatePresence>
+                {showZmanim && (
+                    <ZmanimPanel
+                        lat={lat}
+                        lng={lng}
+                        candleMinutes={candleMinutes}
+                        timeZone={timeZone}
+                        locationName={locationName}
+                        now={now}
+                        onClose={() => setShowZmanim(false)}
+                    />
+                )}
+            </AnimatePresence>
 
             <AnimatePresence>
                 {showReminders && (
