@@ -116,9 +116,18 @@ Deno.serve(async (req) => {
                     title: "Time to daven Shachris",
                     body: reminderBody(shkia, row.time_zone, row.location_name, now),
                     url: "/",
+                    // Lets the phone reword the reminder if it arrives late (public/sw.js).
+                    shkia: shkia.toISOString(),
+                    timeZone: row.time_zone,
+                    locationName: row.location_name,
                 }),
-                // Past shkia the reminder is pointless, so don't let the push service hold it longer.
-                { TTL: Math.max(60, Math.floor((shkia.getTime() - now.getTime()) / 1000)) },
+                {
+                    // Past shkia the reminder is pointless, so don't let the push service hold it longer.
+                    TTL: Math.max(60, Math.floor((shkia.getTime() - now.getTime()) / 1000)),
+                    // Without this Android treats it as normal priority and may hold it
+                    // until the phone wakes up, which delivered one four hours late.
+                    urgency: "high",
+                },
             );
             await supabase.from("shkia_push_subscriptions")
                 .update({ last_notified_shkia: shkia.toISOString() })

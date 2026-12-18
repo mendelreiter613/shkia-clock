@@ -12,10 +12,31 @@ self.addEventListener("push", (event) => {
     } catch {
         data = { body: event.data ? event.data.text() : "" };
     }
-    const title = data.title || "Time to daven Shachris";
+    let title = data.title || "Time to daven Shachris";
+    let body = data.body || "Shkia is coming up soon.";
+    // The phone can hold a push back while it sleeps, so word it by when it
+    // actually shows up: the real minutes left, or that shkia already passed.
+    const shkia = data.shkia ? new Date(data.shkia) : null;
+    if (shkia && !isNaN(shkia.getTime())) {
+        let at = "";
+        try {
+            at = shkia.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: data.timeZone });
+        } catch {
+            at = shkia.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        }
+        const place = data.locationName || "your location";
+        const minutesLeft = Math.round((shkia.getTime() - Date.now()) / 60000);
+        if (Date.now() >= shkia.getTime()) {
+            title = "Shkia has passed";
+            body = `This reminder came late: shkia in ${place} was at ${at}.`;
+        } else {
+            const m = Math.max(1, minutesLeft);
+            body = `Shkia in ${place} is at ${at}, ${m} ${m === 1 ? "minute" : "minutes"} from now.`;
+        }
+    }
     event.waitUntil(
         self.registration.showNotification(title, {
-            body: data.body || "Shkia is coming up soon.",
+            body,
             icon: "/icon-192.png",
             badge: "/icon-192.png",
             tag: "shkia-reminder",
