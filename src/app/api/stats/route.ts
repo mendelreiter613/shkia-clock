@@ -10,6 +10,8 @@ export async function GET(request: NextRequest) {
 
     try {
         const stats = await rpc("shkia_public_stats", { p_days: days, p_tz: tz });
+        // Referring sites are for the admin only, never the public page.
+        if (stats && typeof stats === "object") delete (stats as Record<string, unknown>).referrers;
         return NextResponse.json(stats, {
             // Anyone can open this, so let Vercel's CDN absorb repeat loads.
             headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },

@@ -38,7 +38,7 @@ interface Stats {
     devices: Row[];
     browsers: Row[];
     os: Row[];
-    referrers: Row[];
+    referrers?: Row[]; // admin only: /api/stats leaves it out
     installed: { app: number; browser: number };
     games: GameRow[];
     recent: RecentRow[];
@@ -345,12 +345,20 @@ function Dashboard({ stats, days, onDays, refreshing, onRefresh, onSignOut }: Da
                         empty="No cities yet (shows once the site is live on Vercel)"
                     />
                 </Card>
-                <Card title="Shkia locations picked" icon={<Sun className="w-4 h-4" />} note="visitors">
+                <Card
+                    title="Shkia locations picked"
+                    icon={<Sun className="w-4 h-4" />}
+                    note="visitors"
+                    className={onSignOut ? undefined : "md:col-span-2"}
+                >
                     <BarList rows={stats.locations.map((r) => ({ label: r.k, value: r.v }))} empty="Nobody has picked a location yet" />
                 </Card>
-                <Card title="Where they came from" icon={<Users className="w-4 h-4" />} note="visits">
-                    <BarList rows={stats.referrers.map((r) => ({ label: r.k, value: r.v }))} empty="No visits yet" />
-                </Card>
+                {/* Referring sites stay private: admin only. */}
+                {onSignOut && stats.referrers && (
+                    <Card title="Where they came from" icon={<Users className="w-4 h-4" />} note="visits">
+                        <BarList rows={stats.referrers.map((r) => ({ label: r.k, value: r.v }))} empty="No visits yet" />
+                    </Card>
+                )}
             </div>
 
             <Card title="Games" icon={<Gamepad2 className="w-4 h-4" />} className="mt-4">
