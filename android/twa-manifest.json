@@ -10,11 +10,11 @@
   "navigationColorDark": "#020617",
   "navigationDividerColor": "#020617",
   "navigationDividerColorDark": "#020617",
-  "backgroundColor": "#020617",
+  "backgroundColor": "#262E39",
   "enableNotifications": true,
   "startUrl": "/",
   "iconUrl": "https://www.shkiatrusher.com/icon-512.png",
-  "maskableIconUrl": "https://www.shkiatrusher.com/icon-512.png",
+  "maskableIconUrl": "https://www.shkiatrusher.com/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "C:\\Users\\mende\\Documents\\Android signing\\shkia-trusher\\upload-keystore.jks",
