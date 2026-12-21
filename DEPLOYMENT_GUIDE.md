@@ -90,3 +90,42 @@ select public.shkia_admin_set_password('your new password');
 Page views are also sent to Vercel Web Analytics, separately from the dashboard
 above. See them in the Vercel project's **Analytics** tab (already
 enabled). Devices that signed in to /admin are skipped there too.
+
+## Android app (Google Play)
+
+The Play Store app (`com.shkiatrusher.app`) is a Trusted Web Activity: a thin
+Android shell, made with [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap),
+that opens https://www.shkiatrusher.com full screen. Site changes reach the app
+as soon as Vercel deploys them; you only rebuild the app to change its name,
+icon, colors or Android settings.
+
+- Project: [android/](android/), generated from `android/twa-manifest.json`.
+- Upload key: `Documents\Android signing\shkia-trusher\` (keystore + password
+  file). **It is not in git. Back that folder up.** Losing it means asking
+  Google to reset the upload key.
+- [public/.well-known/assetlinks.json](public/.well-known/assetlinks.json) proves
+  the site and app belong together. Without a matching fingerprint the app shows
+  a browser bar at the top. It must list **both** the upload key's SHA-256 and
+  Google's app signing key SHA-256 (Play Console → Test and release → App
+  integrity → App signing).
+- [/privacy](src/app/privacy/page.tsx) is the privacy policy the Play listing
+  links to. Keep it in step with what the app collects.
+
+### Building a new version
+
+1. In `android/twa-manifest.json`, raise `appVersionCode` by 1 (and
+   `appVersionName` if you like).
+2. From `android/`: `bubblewrap update --skipVersionUpgrade`, then build:
+
+```bash
+export JAVA_HOME="C:/Users/mende/.bubblewrap/jdk/jdk-17.0.20.1+1"
+export ANDROID_HOME="C:/Users/mende/.bubblewrap/android_sdk/cmdline-tools"
+./gradlew bundleRelease
+cp app/build/outputs/bundle/release/app-release.aab app-release-bundle.aab
+"$JAVA_HOME/bin/jarsigner" -keystore "C:/Users/mende/Documents/Android signing/shkia-trusher/upload-keystore.jks" \
+  -sigalg SHA256withRSA -digestalg SHA-256 app-release-bundle.aab upload
+```
+
+3. Upload `android/app-release-bundle.aab` in Play Console.
+
+(`bubblewrap build` fails to find `gradlew.bat` from Git Bash, hence Gradle by hand.)

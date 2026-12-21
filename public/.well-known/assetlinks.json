@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.shkiatrusher.app",
+      "sha256_cert_fingerprints": [
+        "72:89:D5:66:52:6D:9B:83:C5:5A:9F:95:4F:56:5D:BB:3F:C5:47:DE:46:B8:4C:38:E2:80:57:84:5E:F8:0C:31"
+      ]
+    }
+  }
+]

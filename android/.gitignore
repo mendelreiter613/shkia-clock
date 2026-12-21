@@ -1,0 +1,11 @@
+# Gradle / build outputs
+.gradle/
+build/
+app/build/
+local.properties
+*.aab
+*.apk
+*.idsig
+# never commit signing keys
+*.jks
+*.keystore
