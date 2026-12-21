@@ -6,6 +6,7 @@ import { Bell, Check, Download, EllipsisVertical, Loader2, Monitor, Share, Smart
 import { REMINDER_MINUTES } from "@/lib/reminders";
 import { DeviceSupport, getDeviceSupport, getInstallPrompt, onInstallPromptChange } from "@/lib/pushClient";
 import { RemindersState } from "@/hooks/useReminders";
+import DeliveryCheck from "./DeliveryCheck";
 
 interface ReminderPanelProps {
     reminders: RemindersState;
@@ -71,6 +72,8 @@ export default function ReminderPanel({ reminders, locationName, onClose }: Remi
                         <X className="w-5 h-5 text-white/60" />
                     </button>
                 </div>
+
+                {prefs.mode === "push" && support && <DeliveryCheck reminders={reminders} platform={support.platform} />}
 
                 <p className="text-sm text-white/60 mb-3">Remind me before shkia in {locationName}:</p>
                 <div className="grid grid-cols-3 gap-2 mb-6" role="radiogroup" aria-label="Minutes before shkia">

@@ -14,9 +14,9 @@ self.addEventListener("push", (event) => {
     }
     let title = data.title || "Time to daven Shachris";
     let body = data.body || "Shkia is coming up soon.";
-    // The phone can hold a push back while it sleeps, so word it by when it
-    // actually shows up: the real minutes left, or that shkia already passed.
-    const shkia = data.shkia ? new Date(data.shkia) : null;
+    // The phone can hold a push back while it sleeps, so word a reminder by
+    // when it actually shows up: the real minutes left, or that shkia passed.
+    const shkia = data.kind !== "test" && data.shkia ? new Date(data.shkia) : null;
     if (shkia && !isNaN(shkia.getTime())) {
         let at = "";
         try {
@@ -34,15 +34,25 @@ self.addEventListener("push", (event) => {
             body = `Shkia in ${place} is at ${at}, ${m} ${m === 1 ? "minute" : "minutes"} from now.`;
         }
     }
-    event.waitUntil(
+    // Tell the server the phone really showed it, so it knows whether reminders
+    // get through to this device and can resend one that didn't.
+    const receipt = data.receipt
+        ? fetch("/api/reminders/delivered", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data.receipt),
+        }).catch(() => {})
+        : Promise.resolve();
+    event.waitUntil(Promise.all([
         self.registration.showNotification(title, {
             body,
             icon: "/icon-192.png",
             badge: "/icon-192.png",
-            tag: "shkia-reminder",
+            tag: data.kind === "test" ? "shkia-test" : "shkia-reminder",
             data: { url: data.url || "/" },
-        })
-    );
+        }),
+        receipt,
+    ]));
 });
 
 self.addEventListener("notificationclick", (event) => {

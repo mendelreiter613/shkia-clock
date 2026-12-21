@@ -7,7 +7,7 @@ export default function ServiceWorkerRegister() {
     useEffect(() => {
         captureInstallPrompt();
         if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("/sw.js").catch(() => {
+            navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((reg) => reg.update()).catch(() => {
                 // Reminders just won't be available; the clock itself is unaffected.
             });
         }

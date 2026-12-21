@@ -31,3 +31,18 @@ export async function upsertSubscription(s: NewSubscription) {
 export async function deleteSubscription(endpoint: string) {
     await rpc("shkia_delete_subscription", { p_endpoint: endpoint });
 }
+
+// Receipt from the service worker that a push was shown on the phone.
+export async function markDelivered(id: number, token: string) {
+    await rpc("shkia_mark_delivered", { p_id: id, p_token: token });
+}
+
+// Schedules a test reminder for this device about a minute from now; null if
+// one was asked for too recently.
+export async function requestTest(endpoint: string): Promise<string | null> {
+    return rpc<string | null>("shkia_request_test", { p_endpoint: endpoint });
+}
+
+export async function deliveryStatus(endpoint: string): Promise<unknown> {
+    return rpc("shkia_delivery_status", { p_endpoint: endpoint });
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, MapPin, Sunrise, Sunset, Clock, Bell, Gamepad2, BarChart3, Monitor, MonitorCheck, CalendarClock } from "lucide-react";
+import { Search, MapPin, Sunrise, Sunset, Clock, Bell, Gamepad2, BarChart3, Monitor, MonitorCheck, CalendarClock, AlertTriangle } from "lucide-react";
 import { roundToMinute, ZmanimData } from "@/lib/zmanim";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useReminders } from "@/hooks/useReminders";
@@ -122,6 +122,7 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, candl
     const [activeGame, setActiveGame] = useState<GameId | null>(null);
     const reduceMotion = useReducedMotion();
     const reminders = useReminders({ lat, lng, name: locationName }, zmanim, now);
+    const reminderTrouble = reminders.verdict.kind === "late" || reminders.verdict.kind === "missed";
     const keepScreenOn = useWakeLock();
     // Short note shown after tapping "Keep screen on", so it's clear what changed.
     const [screenNote, setScreenNote] = useState<string | null>(null);
@@ -466,12 +467,12 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, candl
                         whileTap={{ scale: 0.9 }}
                         onClick={() => setShowReminders(true)}
                         className="relative p-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all backdrop-blur-xl"
-                        title="Shachris reminder"
-                        aria-label="Shachris reminder"
+                        title={reminderTrouble ? "Shachris reminder: your last one didn't arrive on time" : "Shachris reminder"}
+                        aria-label={reminderTrouble ? "Shachris reminder: your last one didn't arrive on time" : "Shachris reminder"}
                     >
                         <Bell size={20} className="text-white/70" />
                         {reminders.prefs.mode !== "off" && (
-                            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-400" />
+                            <span className={`absolute top-2 right-2 w-2 h-2 rounded-full ${reminderTrouble ? "bg-amber-400" : "bg-emerald-400"}`} />
                         )}
                     </motion.button>
 
@@ -505,6 +506,19 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, candl
                     </motion.button>
                 </div>
             </motion.div>
+
+            {reminderTrouble && (
+                <button
+                    onClick={() => setShowReminders(true)}
+                    className="relative z-40 mx-4 mb-2 self-center max-w-sm inline-flex items-start gap-2 px-4 py-2 rounded-2xl bg-slate-950/70 border border-amber-300/40 text-left text-sm text-amber-200 hover:bg-slate-900/80 backdrop-blur-xl transition-colors"
+                >
+                    <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                    <span>
+                        {reminders.verdict.kind === "missed" ? "Your last reminder didn't reach this phone." : "Your last reminder came late."}{" "}
+                        <span className="font-semibold underline underline-offset-4 whitespace-nowrap">Fix it</span>
+                    </span>
+                </button>
+            )}
 
             <AnimatePresence>
                 {shownScreenNote && (

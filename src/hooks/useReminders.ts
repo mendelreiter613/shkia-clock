@@ -2,15 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ZmanimData } from "@/lib/zmanim";
-import { isReminderDue, ReminderMinutes, reminderBody, reminderTitle } from "@/lib/reminders";
+import { isReminderDue, ReminderMinutes, reminderBody, reminderTitle, reminderVerdict } from "@/lib/reminders";
 import {
     DEFAULT_PREFS,
+    DeliveryStatus,
+    fetchDeliveryStatus,
     loadLastTabNotified,
     loadPrefs,
     locationKey,
     ReminderLocation,
     ReminderPrefs,
     requestNotificationPermission,
+    requestTestPush,
     saveLastTabNotified,
     savePrefs,
     showLocalNotification,
@@ -26,6 +29,7 @@ export function useReminders(location: ReminderLocation, zmanim: ZmanimData, now
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const lastTabNotified = useRef<number | null>(null);
+    const [delivery, setDelivery] = useState<DeliveryStatus | null>(null);
 
     useEffect(() => {
         // Read storage after mount, not during render, so SSR and the first client render agree.
@@ -66,13 +70,32 @@ export function useReminders(location: ReminderLocation, zmanim: ZmanimData, now
             .finally(() => { moving.current = false; });
     }, [prefs, currentKey, lat, lng, name, setPrefs]);
 
+    // Whether daily reminders actually reach this phone, from the receipts its
+    // service worker sends back. Checked on open and whenever the app comes
+    // back to the front, e.g. after the user locks the phone for a test.
+    const refreshDelivery = useCallback(() => {
+        fetchDeliveryStatus().then(setDelivery).catch(() => {});
+    }, []);
+    useEffect(() => {
+        if (prefs.mode !== "push") {
+            setDelivery(null);
+            return;
+        }
+        refreshDelivery();
+        const onVisible = () => { if (document.visibilityState === "visible") refreshDelivery(); };
+        document.addEventListener("visibilitychange", onVisible);
+        return () => document.removeEventListener("visibilitychange", onVisible);
+    }, [prefs.mode, refreshDelivery]);
+    const verdict = reminderVerdict(delivery?.reminder, !!delivery?.receipts, now);
+
     const run = useCallback(async (fn: () => Promise<void>) => {
         setBusy(true);
         setError(null);
         try {
             await fn();
         } catch (e) {
-            setError(e instanceof Error && e.message === BLOCKED_MESSAGE ? BLOCKED_MESSAGE : "Something went wrong. Please try again.");
+            setError(e instanceof Error && (e.message === BLOCKED_MESSAGE || e.message.startsWith("A test") || e.message.startsWith("Couldn't") || e.message.startsWith("This device"))
+                ? e.message : "Something went wrong. Please try again.");
         } finally {
             setBusy(false);
         }
@@ -107,7 +130,12 @@ export function useReminders(location: ReminderLocation, zmanim: ZmanimData, now
         setPrefs({ ...prefs, minutes });
     });
 
-    return { prefs, busy, error, enableTab, enablePush, disable, setMinutes };
+    const sendTest = () => run(async () => {
+        await requestTestPush();
+        refreshDelivery();
+    });
+
+    return { prefs, busy, error, enableTab, enablePush, disable, setMinutes, delivery, verdict, refreshDelivery, sendTest };
 }
 
 export type RemindersState = ReturnType<typeof useReminders>;

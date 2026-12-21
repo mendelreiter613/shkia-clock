@@ -156,6 +156,48 @@ export async function unsubscribePush() {
     await subscription.unsubscribe();
 }
 
+export interface DeliveryStatus {
+    subscribed: boolean;
+    // This phone has sent a receipt before, so a missing one means a reminder really didn't arrive.
+    receipts?: boolean;
+    testDueAt?: string | null;
+    reminder?: { shkia: string; firstSentAt: string | null; deliveredAt: string | null; attempts: number } | null;
+    test?: { sentAt: string | null; deliveredAt: string | null } | null;
+}
+
+async function currentEndpoint(): Promise<string | null> {
+    if (!("serviceWorker" in navigator)) return null;
+    const reg = await navigator.serviceWorker.getRegistration();
+    const subscription = await reg?.pushManager.getSubscription();
+    return subscription?.endpoint ?? null;
+}
+
+// Whether this device's latest daily reminder and test actually reached it.
+export async function fetchDeliveryStatus(): Promise<DeliveryStatus | null> {
+    const endpoint = await currentEndpoint();
+    if (!endpoint) return null;
+    const res = await fetch("/api/reminders/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint }),
+    });
+    if (!res.ok) return null;
+    return res.json();
+}
+
+// Has the server send this device a test reminder in about a minute.
+export async function requestTestPush() {
+    const endpoint = await currentEndpoint();
+    if (!endpoint) throw new Error("This device isn't set up for reminders. Turn them off and on again.");
+    const res = await fetch("/api/reminders/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint }),
+    });
+    if (res.status === 429) throw new Error("A test is already on its way. Give it a minute.");
+    if (!res.ok) throw new Error("Couldn't schedule a test. Please try again.");
+}
+
 // Chrome/Edge/Android fire this when the site can be installed; stashed so
 // the reminder panel can offer a one-tap "Install app" later.
 export interface InstallPromptEvent extends Event {
