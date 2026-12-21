@@ -13,6 +13,7 @@
     "@tailwindcss/typography": "^0.5.19",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
+    "country-flag-emoji-polyfill": "^0.1.10",
     "framer-motion": "^12.26.1",
     "kosher-zmanim": "^0.9.0",
     "lucide-react": "^0.562.0",

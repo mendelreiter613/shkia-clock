@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
     ArrowLeft, Bell, Gamepad2, Globe2, Loader2, LogOut, MapPin, MonitorSmartphone, RefreshCw, Sun, Users,
 } from "lucide-react";
+import { polyfillCountryFlagEmojis } from "country-flag-emoji-polyfill";
 import { isAdminDevice, setAdminDevice } from "@/lib/analytics";
 
 // ---- data shape returned by public.shkia_admin_stats ----
@@ -76,6 +77,8 @@ function countryName(code: string | null): string {
         return code;
     }
 }
+// The font holds only flag glyphs, so listing it first changes nothing else.
+const FLAG_FONT = "Twemoji Country Flags";
 function flag(code: string | null): string {
     if (!code || !/^[A-Z]{2}$/.test(code)) return "🌐";
     return String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
@@ -137,6 +140,12 @@ export default function AdminDashboard({ mode = "admin" }: { mode?: "admin" | "p
         }
     }, [isAdmin]);
 
+    // Windows has no flag emoji and shows "US" instead of a flag. This loads a
+    // flags-only font, served from /public, on browsers that can't draw them.
+    useEffect(() => {
+        polyfillCountryFlagEmojis(FLAG_FONT, "/fonts/TwemojiCountryFlags.woff2");
+    }, []);
+
     useEffect(() => {
         load(days);
         const interval = setInterval(() => { if (!document.hidden) load(days); }, 60_000);
@@ -152,7 +161,10 @@ export default function AdminDashboard({ mode = "admin" }: { mode?: "admin" | "p
     return (
         // The clock page locks body scrolling (globals.css), so the admin page
         // scrolls inside its own full-screen container instead.
-        <div className="fixed inset-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-slate-950 text-white">
+        <div
+            className="fixed inset-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-slate-950 text-white"
+            style={{ fontFamily: `"${FLAG_FONT}", var(--font-inter), sans-serif` }}
+        >
             {status === "loading" && <Centered><Loader2 className="w-6 h-6 animate-spin text-white/50" /></Centered>}
             {status === "error" && (
                 <Centered>
