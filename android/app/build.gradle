@@ -55,7 +55,7 @@ android {
     namespace "com.shkiatrusher.app"
     defaultConfig {
         applicationId "com.shkiatrusher.app"
-        minSdkVersion 21
+        minSdkVersion 24
         targetSdkVersion 36
         versionCode 1
         versionName ""
