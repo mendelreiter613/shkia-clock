@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, MapPin, Sunrise, Sunset, Clock, Bell, Gamepad2, BarChart3, Monitor, MonitorCheck, CalendarClock, AlertTriangle } from "lucide-react";
+import { Search, MapPin, Sunrise, Sunset, Clock, Bell, Gamepad2, BarChart3, Monitor, MonitorCheck, CalendarClock, AlertTriangle, ShieldCheck } from "lucide-react";
 import { roundToMinute, ZmanimData } from "@/lib/zmanim";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useReminders } from "@/hooks/useReminders";
@@ -449,6 +449,17 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, candl
                         aria-label="Shkia Trusher stats"
                     >
                         <BarChart3 size={20} className="text-white/70" />
+                    </motion.a>
+
+                    <motion.a
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        href="/privacy"
+                        className="p-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all backdrop-blur-xl"
+                        title="Privacy"
+                        aria-label="Privacy"
+                    >
+                        <ShieldCheck size={20} className="text-white/70" />
                     </motion.a>
 
                     <motion.button

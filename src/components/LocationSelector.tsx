@@ -267,6 +267,11 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
                 >
                     Accurate zmanim calculations for your location
                 </motion.p>
+                <p className="text-center mt-3">
+                    <a href="/privacy" className="text-white/25 text-xs hover:text-white/50 underline-offset-2 hover:underline">
+                        Privacy
+                    </a>
+                </p>
             </motion.div>
         </div>
     );
