@@ -86,7 +86,7 @@ export default function ZmanimPanel({ lat, lng, candleMinutes, timeZone, locatio
                                     </div>
                                     <p className={`shrink-0 font-semibold tabular-nums ${passed ? "text-white/60" : "text-white"}`}>
                                         {z.time
-                                            ? z.time.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone })
+                                            ? z.time.toLocaleTimeString("en-US", { hour: "numeric", hour12: true, minute: "2-digit", timeZone })
                                             : "Not today"}
                                     </p>
                                 </li>

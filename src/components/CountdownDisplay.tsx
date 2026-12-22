@@ -660,7 +660,7 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, candl
                             Sunrise
                         </p>
                         <p className="text-white text-lg sm:text-xl font-semibold font-clock">
-                            {roundToMinute(visualSunrise).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: timeZone })}
+                            {roundToMinute(visualSunrise).toLocaleTimeString('en-US', { hour: '2-digit', hour12: true, minute: '2-digit', timeZone: timeZone })}
                         </p>
                     </div>
                 </div>
@@ -678,7 +678,7 @@ export default function CountdownDisplay({ zmanim, locationName, lat, lng, candl
                             Sunset
                         </p>
                         <p className="text-white text-lg sm:text-xl font-semibold font-clock">
-                            {roundToMinute(visualSunset).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: timeZone })}
+                            {roundToMinute(visualSunset).toLocaleTimeString('en-US', { hour: '2-digit', hour12: true, minute: '2-digit', timeZone: timeZone })}
                         </p>
                     </div>
                 </div>

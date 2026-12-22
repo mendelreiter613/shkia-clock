@@ -90,7 +90,7 @@ export function getDayZmanim(lat: number, lng: number, timeZone: string, now: Da
     const shabbosEnd = nearest(ms(cal.getTzais())) ?? nextMidnight;
     const chatzosHalailah = midpoint(shkiaAmitis, ms(calendarFor(1).getSunriseOffsetByDegrees(AMITI_ZENITH)));
 
-    const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone });
+    const clock = (t: number) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", hour12: true, minute: "2-digit", timeZone });
     const waitForHalfHour = chatzos !== null && minchaGedola !== null && minchaGedola < chatzos + 30 * MINUTE;
 
     const zmanim: Zman[] = [
