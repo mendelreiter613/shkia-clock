@@ -35,14 +35,14 @@ export default function PrivacyPage() {
                 <ol>
                     <li><strong>Reminders:</strong> open the bell on the countdown screen and turn daily reminders off. That deletes your reminder data from our server.</li>
                     <li><strong>On your device:</strong> clear the app&apos;s storage (Android: Settings → Apps → Shkia Trusher → Storage → Clear storage), or clear site data for shkiatrusher.com in your browser. That removes your saved location and your device&apos;s random ID.</li>
-                    <li><strong>Usage statistics:</strong> these events are tied only to your device&apos;s random ID, so once you clear the app&apos;s storage they can no longer be linked to you. If you&apos;d still like them deleted, write to the email address on the Shkia Trusher Google Play listing.</li>
+                    <li><strong>Usage statistics:</strong> these events are tied only to your device&apos;s random ID, so once you clear the app&apos;s storage they can no longer be linked to you. If you&apos;d still like them deleted, write to <a href="mailto:support@shkiatrusher.com">support@shkiatrusher.com</a>.</li>
                 </ol>
 
                 <h2>Children</h2>
                 <p>The app isn&apos;t directed at children under 13 and doesn&apos;t knowingly collect personal information from them.</p>
 
                 <h2>Changes and contact</h2>
-                <p>If this policy changes, the new version will be posted here with a new date. For questions, or to ask us to delete data, write to the email address on the Shkia Trusher Google Play listing.</p>
+                <p>If this policy changes, the new version will be posted here with a new date. For questions, or to ask us to delete data, write to <a href="mailto:support@shkiatrusher.com">support@shkiatrusher.com</a>.</p>
 
                 <p><Link href="/">Back to the clock</Link></p>
             </article>
