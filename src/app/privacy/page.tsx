@@ -11,7 +11,8 @@ export const metadata: Metadata = {
 // outside lookups in LocationSelector and chabadLocations.
 export default function PrivacyPage() {
     return (
-        <main className="min-h-screen bg-slate-950 text-slate-200 px-5 py-12">
+        // The body never scrolls (globals.css), so this page scrolls itself.
+        <main tabIndex={0} className="fixed inset-0 overflow-y-auto overscroll-contain bg-slate-950 text-slate-200 px-5 py-12 outline-none">
             <article className="prose prose-invert prose-slate mx-auto max-w-2xl">
                 <h1>Privacy</h1>
                 <p>Last updated December 21, 2026. This covers the Shkia Trusher website (shkiatrusher.com) and the Shkia Trusher Android app, which shows the same site.</p>
