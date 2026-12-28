@@ -8,16 +8,16 @@ export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 // ---------------------------------------------------------------- tuning
 
 export const LANE = 2.4;
-export const SHUL_AT = 1100;
+export const SHUL_AT = 1300;
 const ROW = 16;                 // the street is laid out in rows this long
 const FIRST_ROW = 44;
 const LAST_ROW = SHUL_AT - 50;  // the last stretch is clear
 
-const SPEED_START = 16;
-const SPEED_END = 27;
+const SPEED_START = 19;
+const SPEED_END = 33;
 const BOOST_MULT = 1.45;        // coffee: faster, and you smash through things
-export const BOOST_SECONDS = 3.6;
-export const MAGNET_SECONDS = 7;
+export const BOOST_SECONDS = 3;
+export const MAGNET_SECONDS = 6;
 
 const GRAVITY = 40;
 const JUMP_V = 13;              // about 2.1 m high
@@ -27,11 +27,13 @@ const JUMP_BUFFER = 0.16;       // a press just before landing still counts
 const COYOTE = 0.09;            // so does one just after running off a roof
 const LANE_SPEED = 17;
 
-export const SUN_VALUE = 0.1;   // each little sun you grab adds this many seconds
-export const TRIP_COST = 3;
-export const BUMP_COST = 1;     // brushing the side of a bus
-export const MAX_SUN_SECONDS = 60;
-export const MIN_SUN_SECONDS = 45;
+export const SUN_VALUE = 0.05;  // each little sun you grab adds this many seconds
+export const TRIP_COST = 4;
+export const BUMP_COST = 2;     // brushing the side of a bus
+// Even a perfect run takes about as long as the sun you start with, so there's
+// no slack without grabbing suns, and a few trips lose the race.
+export const MAX_SUN_SECONDS = 50;
+export const MIN_SUN_SECONDS = 46;
 
 export const BUS_TOP = 2.7;
 export const BUS_LEN = 13;
@@ -88,7 +90,7 @@ export function newWorld(budget: number): World {
         sliding: 0, slideQueued: false,
         boost: 0, magnet: 0, safe: 0, shoved: 0,
         obstacles: [], items: [], events: [],
-        nextRow: FIRST_ROW, rowsToPower: 5, pending: [], chain: [false, false, false],
+        nextRow: FIRST_ROW, rowsToPower: 9, pending: [], chain: [false, false, false],
         nextId: 1,
         suns: 0, trips: 0, coffees: 0,
     };
@@ -113,33 +115,39 @@ const PATTERNS: { from: number; rows: string[] }[] = [
     { from: 0, rows: ["S.c", ".cJ", "Jc."] },
     { from: 0, rows: ["R.J", "B.c", "Bc."] },
     { from: 0, rows: ["JJJ", ".c."] },
-    { from: 0.06, rows: ["cRc", ".B.", "JBJ"] },
-    { from: 0.1, rows: ["SSS", "c.c"] },
-    { from: 0.12, rows: ["PJP", ".c.", "PSP"] },
-    { from: 0.15, rows: ["BcB", "BJB", "BcB"] },
-    { from: 0.15, rows: ["RcP", "B.J", "BPc"] },
-    { from: 0.2, rows: ["cM.", "c.c", "..c"] },
-    { from: 0.2, rows: ["PcJ", "J.P", "cP."] },
-    { from: 0.35, rows: ["MJ.", ".cS", "..c"] },
-    { from: 0.4, rows: ["BSB", "BJB", "BSB"] },
-    { from: 0.4, rows: ["PPc", ".cJ", "cPP"] },
-    { from: 0.45, rows: ["SPJ", "cPc", "JPS"] },
-    { from: 0.45, rows: ["McM", ".J.", ".c."] },
-    { from: 0.5, rows: [".c.", "PRP", "SBJ", "cBc"] },
-    { from: 0.5, rows: ["JJJ", "SSS", "ccc"] },
+    { from: 0.03, rows: ["cRc", ".B.", "JBJ"] },
+    { from: 0.03, rows: ["SSS", "c.c"] },
+    { from: 0.05, rows: ["PJP", ".c.", "PSP"] },
+    { from: 0.08, rows: ["BcB", "BJB", "BcB"] },
+    { from: 0.08, rows: ["RcP", "B.J", "BPc"] },
+    { from: 0.1, rows: ["cM.", "c.c", "..c"] },
+    { from: 0.1, rows: ["PcJ", "J.P", "cP."] },
+    { from: 0.18, rows: ["MJ.", ".cS", "..c"] },
+    { from: 0.22, rows: ["BSB", "BJB", "BSB"] },
+    { from: 0.22, rows: ["PPc", ".cJ", "cPP"] },
+    { from: 0.25, rows: ["SPJ", "cPc", "JPS"] },
+    { from: 0.25, rows: ["McM", ".J.", ".c."] },
+    { from: 0.3, rows: [".c.", "PRP", "SBJ", "cBc"] },
+    { from: 0.3, rows: ["JJJ", "SSS", "ccc"] },
+    { from: 0.4, rows: ["PSP", "PJP", "cPc"] },
+    { from: 0.45, rows: ["PPJ", "PcP", "SPP"] },
+    { from: 0.5, rows: ["MSM", ".c.", ".P."] },
+    { from: 0.55, rows: ["JJJ", "PPS", "JJJ"] },
+    { from: 0.6, rows: ["BPc", "BcP", "BPJ", "BSP"] },
+    { from: 0.65, rows: ["SSS", "JJJ", "SSS"] },
 ];
 
 let lastPattern = -1;
 function pickRows(p: number): string[] {
     // lean toward the newest patterns, and never the same one twice in a row
-    const open = PATTERNS.map((pt, i) => ({ i, wt: i === lastPattern || pt.from > p ? 0 : 1 + pt.from * 2 }));
+    const open = PATTERNS.map((pt, i) => ({ i, wt: i === lastPattern || pt.from > p ? 0 : 1 + pt.from * 5 }));
     let r = Math.random() * open.reduce((a, o) => a + o.wt, 0);
     const pick = open.find((o) => o.wt > 0 && (r -= o.wt) <= 0) ?? open[0];
     lastPattern = pick.i;
     const flip = Math.random() < 0.5;
     const rows = PATTERNS[pick.i].rows.map((row) => (flip ? [...row].reverse().join("") : row));
     // breathing room between patterns, less of it as you get close
-    if (Math.random() > p * 0.8) rows.push("...");
+    if (Math.random() > 0.35 + p * 0.65) rows.push("...");
     return rows;
 }
 
@@ -154,7 +162,7 @@ function layStreet(w: World) {
             const spots = [0, 1, 2].filter((i) => row[i] === "c" || row[i] === ".");
             if (spots.length > 0) {
                 power = spots[Math.floor(Math.random() * spots.length)];
-                w.rowsToPower = 8 + Math.floor(Math.random() * 4);
+                w.rowsToPower = 14 + Math.floor(Math.random() * 5);
             }
         }
 

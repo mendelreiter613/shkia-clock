@@ -148,7 +148,7 @@ export default function RaceTheSun({ zmanim, onExit }: { zmanim: ZmanimData; onE
             setResult({
                 won, sunLeft: left, metersLeft: Math.max(1, Math.round(SHUL_AT - w.d)),
                 suns: w.suns, trips: w.trips, coffees: w.coffees,
-                stars: !won ? 0 : left >= 22 ? 3 : left >= 10 ? 2 : 1,
+                stars: !won ? 0 : left >= 9 ? 3 : left >= 4 ? 2 : 1,
                 best: newBest ? rounded : prev, newBest,
             });
             setToast(null);
@@ -378,7 +378,7 @@ export default function RaceTheSun({ zmanim, onExit }: { zmanim: ZmanimData; onE
                                     <Control k={touch ? "Swipe ↓" : "↓"} label="Slide" />
                                 </div>
                                 <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs text-white/80">
-                                    <Chip icon={<Sun className="w-3.5 h-3.5 text-amber-300" />}>Grab suns for more time</Chip>
+                                    <Chip icon={<Sun className="w-3.5 h-3.5 text-amber-300" />}>Grab suns or you won&apos;t make it</Chip>
                                     <Chip icon={<Coffee className="w-3.5 h-3.5 text-amber-200" />}>Coffee smashes through</Chip>
                                     <Chip icon={<Bus className="w-3.5 h-3.5 text-sky-300" />}>Run up onto the buses</Chip>
                                 </div>

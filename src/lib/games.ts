@@ -34,8 +34,8 @@ export function formatRealTimeLeft(ms: number): string {
 
 // Best scores stay on this device only. Storage can be missing or blocked
 // (private windows, previews), so every read and write is guarded.
-// Race the Sun's scores from its old side-scrolling version don't compare, so the 3D one has its own key.
-export const RACE_BEST_KEY = "race-the-sun-3d";
+// Race the Sun's scores from its older, easier versions don't compare, so this one has its own key.
+export const RACE_BEST_KEY = "race-the-sun-3d-hard";
 
 export function readBest(key: string): number | null {
     try {
