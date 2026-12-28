@@ -1,0 +1,6 @@
+@import "../../src/app/globals.css";
+@source "../../src";
+
+:root {
+  --font-inter: "Inter Variable";
+}

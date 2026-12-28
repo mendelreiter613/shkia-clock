@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Deno code deployed to Supabase, not part of the Next app.
     "supabase/functions/**",
+    // The Android app's build output and native project.
+    "mobile/dist/**",
+    "mobile/android/**",
   ]),
 ]);
 

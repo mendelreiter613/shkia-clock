@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import tz from "tz-lookup";
 import { track } from "@/lib/analytics";
 import { distanceKm } from "@/lib/geo";
+import { DEVICE_LOCATION_NAME, getDevicePosition, nameDeviceSpot } from "@/lib/device";
 
 // How often to recompute zmanim for the current location. The countdown
 // target and sun-position background are only as fresh as this data, so a
@@ -23,9 +24,6 @@ const LOCATION_KEY = "shkia-location";
 // device when it moves rather than stay pinned where it was first found.
 type SavedLocation = { lat: number, lng: number, name: string, fromDevice?: boolean, candleMinutes?: number };
 
-// Spots saved before fromDevice existed are recognised by their name.
-const DEVICE_LOCATION_NAME = "Current Location";
-
 // Re-check the device's position at most this often (on load and whenever the
 // page comes back into view), and only move the clock when it has moved more
 // than DEVICE_MOVE_KM: within a kilometre shkia shifts by a few seconds at
@@ -37,6 +35,7 @@ function loadLocation(): SavedLocation | null {
   try {
     const v = JSON.parse(localStorage.getItem(LOCATION_KEY) ?? "null");
     if (v && Number.isFinite(v.lat) && Number.isFinite(v.lng) && typeof v.name === "string") {
+      // Spots saved before fromDevice existed are recognised by their name.
       const fromDevice = v.fromDevice === true || (v.fromDevice === undefined && v.name === DEVICE_LOCATION_NAME);
       return { lat: v.lat, lng: v.lng, name: v.name, fromDevice, candleMinutes: Number.isFinite(v.candleMinutes) ? v.candleMinutes : undefined };
     }
@@ -79,7 +78,7 @@ export default function Home() {
   }, []);
 
   const handleLocationFound = (lat: number, lng: number, name: string, fromDevice?: boolean, candleMinutes?: number) => {
-    track({ event: "location_set", locationName: name });
+    track({ event: "location_set", locationName: fromDevice ? DEVICE_LOCATION_NAME : name });
     const loc = { lat, lng, name, fromDevice: fromDevice === true, candleMinutes };
     saveLocation(loc);
     showLocation(loc);
@@ -96,25 +95,22 @@ export default function Home() {
 
   const recheckDeviceLocation = useCallback(() => {
     const current = locationRef.current;
-    if (!current?.fromDevice || !navigator.geolocation) return;
+    if (!current?.fromDevice) return;
     if (Date.now() - lastDeviceCheck.current < DEVICE_RECHECK_MS) return;
     lastDeviceCheck.current = Date.now();
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    getDevicePosition({ maximumAge: DEVICE_RECHECK_MS, timeout: 20000 })
+      .then(async (spot) => {
+        const name = await nameDeviceSpot(spot);
         const latest = locationRef.current;
         // The user may have reset or picked a city while the fix was coming in.
         if (!latest?.fromDevice) return;
-        const next = { lat: position.coords.latitude, lng: position.coords.longitude, name: latest.name, fromDevice: true };
+        const next = { ...spot, name, fromDevice: true };
         if (distanceKm(latest, next) < DEVICE_MOVE_KM) return;
-        try {
-          showLocation(next);
-          saveLocation(next);
-        } catch { /* bad coordinates: keep showing the last good spot */ }
-      },
-      // Denied or unavailable: keep showing the last known spot.
-      () => {},
-      { maximumAge: DEVICE_RECHECK_MS, timeout: 20000 }
-    );
+        showLocation(next);
+        saveLocation(next);
+      })
+      // Denied, unavailable or bad coordinates: keep showing the last known spot.
+      .catch(() => {});
   }, []);
 
   // Declared after the ref sync above, so the ref is current when this runs.

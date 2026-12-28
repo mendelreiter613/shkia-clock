@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Loader2, Search, MapPin, ArrowRight, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { CityResult, noResultsMessage, resolveCity, searchCities } from "@/lib/citySearch";
+import { deviceErrorMessage, getDevicePosition, nameDeviceSpot } from "@/lib/device";
 
 interface LocationSelectorProps {
     // fromDevice: the spot came from the device's location rather than a city
@@ -10,46 +12,12 @@ interface LocationSelectorProps {
     onLocationFound: (lat: number, lng: number, name: string, fromDevice?: boolean, candleMinutes?: number) => void;
 }
 
-interface CityResult {
-    display_name: string;
-    name: string;
-    // Chabad.org's own entry for the city, looked up when it's picked.
-    chabad?: { type: string; id: string };
-    // Already known when the result came from OpenStreetMap.
-    coords?: { lat: number; lng: number };
-}
-
-// Chabad.org's city list comes first, so the zmanim here are for the same spot
-// as theirs. OpenStreetMap covers places it doesn't list, or if it's down.
-async function searchChabad(query: string, signal?: AbortSignal): Promise<CityResult[]> {
-    const res = await fetch(`/api/locations?q=${encodeURIComponent(query)}`, { signal });
-    if (!res.ok) return [];
-    const data: { id: string; type: string; title: string }[] = await res.json();
-    return data.map(({ id, type, title }) => ({
-        display_name: title,
-        name: title.split(",")[0],
-        chabad: { type, id },
-    }));
-}
-
-async function searchOpenStreetMap(query: string, signal?: AbortSignal): Promise<CityResult[]> {
-    const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`,
-        { signal }
-    );
-    const data: { display_name: string; lat: string; lon: string }[] = await res.json();
-    return data.map((item) => ({
-        display_name: item.display_name,
-        name: item.display_name.split(",")[0],
-        coords: { lat: parseFloat(item.lat), lng: parseFloat(item.lon) },
-    }));
-}
-
 export default function LocationSelector({ onLocationFound }: LocationSelectorProps) {
     const [searchQuery, setSearchQuery] = useState("");
     const [suggestions, setSuggestions] = useState<CityResult[]>([]);
     const [searchLoading, setSearchLoading] = useState(false);
     const [selectError, setSelectError] = useState(false);
+    const [note, setNote] = useState<string | null>(null);
     const [locating, setLocating] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
 
@@ -60,6 +28,7 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
         if (searchQuery.length < 2) {
             setSuggestions([]);
             setShowSuggestions(false);
+            setNote(null);
             return;
         }
 
@@ -72,10 +41,10 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
 
             setSearchLoading(true);
             try {
-                let cities = await searchChabad(searchQuery, controller.signal);
-                if (cities.length === 0) cities = await searchOpenStreetMap(searchQuery, controller.signal);
+                const cities = await searchCities(searchQuery, controller.signal);
                 setSuggestions(cities);
                 setShowSuggestions(cities.length > 0);
+                setNote(cities.length > 0 ? null : noResultsMessage(searchQuery));
             } catch (err) {
                 if ((err as Error).name !== "AbortError") console.error("Search failed");
             } finally {
@@ -89,23 +58,11 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
     }, [searchQuery]);
 
     const handleSelectCity = async (city: CityResult) => {
-        if (city.coords) {
-            onLocationFound(city.coords.lat, city.coords.lng, city.name);
-            return;
-        }
-        if (!city.chabad) return;
         setSelectError(false);
         setSearchLoading(true);
         try {
-            const res = await fetch(`/api/locations/${city.chabad.type}/${city.chabad.id}`);
-            if (res.ok) {
-                const spot: { lat: number; lng: number; candleMinutes: number | null } = await res.json();
-                onLocationFound(spot.lat, spot.lng, city.name, false, spot.candleMinutes ?? undefined);
-                return;
-            }
-            const [match] = await searchOpenStreetMap(city.display_name);
-            if (!match?.coords) throw new Error("not found");
-            onLocationFound(match.coords.lat, match.coords.lng, city.name);
+            const spot = await resolveCity(city);
+            onLocationFound(spot.lat, spot.lng, city.name, false, spot.candleMinutes);
         } catch {
             setSelectError(true);
         } finally {
@@ -113,16 +70,17 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
         }
     };
 
-    const handleGeolocation = () => {
-        if (!navigator.geolocation) return;
+    const handleGeolocation = async () => {
         setLocating(true);
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                onLocationFound(position.coords.latitude, position.coords.longitude, "Current Location", true);
-                setLocating(false);
-            },
-            () => setLocating(false)
-        );
+        setNote(null);
+        try {
+            const spot = await getDevicePosition();
+            onLocationFound(spot.lat, spot.lng, await nameDeviceSpot(spot), true);
+        } catch (e) {
+            setNote(deviceErrorMessage(e));
+        } finally {
+            setLocating(false);
+        }
     };
 
     return (
@@ -229,6 +187,10 @@ export default function LocationSelector({ onLocationFound }: LocationSelectorPr
                         <p role="alert" className="text-center text-sm text-red-300">
                             Couldn&apos;t load that city. Check your connection and try again.
                         </p>
+                    )}
+
+                    {note && !selectError && (
+                        <p role="status" className="text-center text-sm text-amber-200">{note}</p>
                     )}
 
                     {/* Divider - Enhanced */}

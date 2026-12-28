@@ -36,6 +36,7 @@ export function GameShell({ title, zmanim, onExit, children }: GameShellProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            data-game=""
             className="fixed inset-0 z-[60] flex flex-col bg-slate-950 text-white"
         >
             <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-slate-900/80 backdrop-blur-xl">

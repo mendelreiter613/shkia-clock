@@ -11,7 +11,7 @@ const TEST_GIVE_UP_MS = 3 * 60 * 1000;
 const TEST_SLOW_MS = 30 * 1000;
 
 function clock(iso: string | Date): string {
-    return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", hour12: true, minute: "2-digit" });
 }
 
 // Shows whether daily reminders really reach this phone, lets the user send a

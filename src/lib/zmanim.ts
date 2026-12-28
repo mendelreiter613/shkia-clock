@@ -1,4 +1,4 @@
-import { getZmanimJson, TimeZone } from "kosher-zmanim";
+import { ComplexZmanimCalendar, GeoLocation, getZmanimJson, TimeZone } from "kosher-zmanim";
 
 // kosher-zmanim 0.9.0 gets the sign of the standard UTC offset wrong for any
 // zone with daylight saving (Sydney comes out as UTC-10, Auckland as UTC-12).
@@ -114,4 +114,20 @@ export function getZmanimData(lat: number, lng: number, timeZone: string): Zmani
         console.error("Zmanim Error:", e);
         return null;
     }
+}
+
+// The next `days` shkias, starting with today's if it hasn't passed. The
+// Android app sets its reminders from these.
+export function getUpcomingShkias(lat: number, lng: number, timeZone: string, days: number, now: Date): Date[] {
+    const day = getZonedDate(now, timeZone);
+    const shkias: Date[] = [];
+    for (let i = 0; i <= days && shkias.length < days; i++) {
+        // Only shkia: getZmanimJson works out every zman there is, which is far slower.
+        const calendar = new ComplexZmanimCalendar(new GeoLocation(null, lat, lng, 0, timeZone));
+        calendar.setDate(new Date(day));
+        const shkia = calendar.getSunset()?.toMillis();
+        if (shkia !== undefined && shkia > now.getTime()) shkias.push(new Date(shkia));
+        day.setDate(day.getDate() + 1);
+    }
+    return shkias;
 }
