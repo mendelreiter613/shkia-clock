@@ -3,16 +3,17 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { Gamepad2, X } from "lucide-react";
-import { readBest } from "@/lib/games";
+import { RACE_BEST_KEY, readBest } from "@/lib/games";
 
 export type GameId = "race-the-sun" | "wake-up-dash";
 
-const GAMES: { id: GameId; emoji: string; name: string; blurb: string; bestLabel: (s: number) => string }[] = [
+const GAMES: { id: GameId; emoji: string; name: string; blurb: string; bestKey: string; bestLabel: (s: number) => string }[] = [
     {
         id: "race-the-sun",
         emoji: "🏃‍♂️",
         name: "Race the Sun",
-        blurb: "Run to shul before the sun sets. Jump, slide and smash through distractions.",
+        blurb: "Run to shul before the sun sets. Dodge, jump, slide, and run along the tops of buses.",
+        bestKey: RACE_BEST_KEY,
         bestLabel: (s) => `Best: ${s.toFixed(1)}s of sun to spare`,
     },
     {
@@ -20,6 +21,7 @@ const GAMES: { id: GameId; emoji: string; name: string; blurb: string; bestLabel
         emoji: "⏰",
         name: "Wake-up Dash",
         blurb: "Smack the snooze alarms and phones keeping you in bed. Don't hit \"5 more minutes\".",
+        bestKey: "wake-up-dash",
         bestLabel: (s) => `Best: up with ${s.toFixed(1)}s to spare`,
     },
 ];
@@ -72,7 +74,7 @@ export default function GamesPanel({ onPick, onClose }: GamesPanelProps) {
 
                 <div className="flex flex-col gap-3">
                     {GAMES.map((g) => {
-                        const best = readBest(g.id);
+                        const best = readBest(g.bestKey);
                         return (
                             <button
                                 key={g.id}

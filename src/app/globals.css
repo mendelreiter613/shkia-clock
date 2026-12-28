@@ -163,3 +163,8 @@ body {
     animation: shimmer 4s ease-in-out infinite;
   }
 }
+
+/* A full-screen game is open: don't draw the page hidden behind it. */
+:has(> [data-game="covering"]) > :not([data-game]) {
+  display: none !important;
+}

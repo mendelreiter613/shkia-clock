@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useIsPresent } from "framer-motion";
 import { ArrowLeft, Clock } from "lucide-react";
 import { ZmanimData } from "@/lib/zmanim";
 import { formatRealTimeLeft, getGameClock } from "@/lib/games";
@@ -17,6 +17,10 @@ interface GameShellProps {
 // the real time left until shkia, so the game never hides the actual clock.
 export function GameShell({ title, zmanim, onExit, children }: GameShellProps) {
     const [now, setNow] = useState(() => new Date());
+    // Once the game covers the screen the clock page behind it stops drawing
+    // (see globals.css), which leaves the phone free to run the game.
+    const [covered, setCovered] = useState(false);
+    const present = useIsPresent();
 
     useEffect(() => {
         const interval = setInterval(() => setNow(new Date()), 1000);
@@ -36,10 +40,11 @@ export function GameShell({ title, zmanim, onExit, children }: GameShellProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            data-game=""
+            data-game={covered && present ? "covering" : ""}
+            onAnimationComplete={() => setCovered(true)}
             className="fixed inset-0 z-[60] flex flex-col bg-slate-950 text-white"
         >
-            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-slate-900/80 backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 bg-slate-900/80">
                 <button
                     onClick={onExit}
                     className="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-white/10 transition-colors text-sm text-white/80"
